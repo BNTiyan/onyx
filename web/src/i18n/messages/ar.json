@@ -17865,6 +17865,7 @@
         },
         "notes": {
           "off": "متوقفة",
+          "notPinned": "غير مثبّت",
           "shared": "مشتركة",
           "waitingForReview": "بانتظار المراجعة",
           "signInExpired": "انتهت صلاحية تسجيل الدخول",
