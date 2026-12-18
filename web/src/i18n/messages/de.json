@@ -16372,6 +16372,9 @@
       "newSession": {
         "label": "Neue Sitzung"
       },
+      "pinnedAgents": {
+        "title": "Angeheftete Agenten"
+      },
       "projects": {
         "title": "Projekte"
       },
