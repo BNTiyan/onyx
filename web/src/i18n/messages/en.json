@@ -11126,9 +11126,6 @@
         "tooltip": "Insert user variable"
       }
     },
-    "row": {
-      "menu": "More for {name}"
-    },
     "page": {
       "owner": "Owner",
       "access": "Access",
@@ -17849,7 +17846,7 @@
       },
       "placement": {
         "sections": {
-          "yours": "{tab, select, skills {Your skills} integrations {Your integrations} other {Your plugins}}",
+          "yours": "{tab, select, skills {Your skills} integrations {Your integrations} agents {Your agents} other {Your plugins}}",
           "organization": "From your organization",
           "marketplaces": "From your marketplaces",
           "onyx": "From Onyx"
@@ -17878,6 +17875,7 @@
         },
         "actions": {
           "enableName": "Enable {name}",
+          "pinName": "Pin {name}",
           "enable": "Enable",
           "connect": "Connect {name}",
           "reconnect": "Reconnect",
