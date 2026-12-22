@@ -15985,6 +15985,8 @@ export interface components {
              * @default false
              */
             proactive: boolean;
+            /** Agent Id */
+            agent_id?: number | null;
         };
         /** ConnectionFieldsRequest */
         ConnectionFieldsRequest: {
