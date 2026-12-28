@@ -555,8 +555,17 @@ def _session_on_schema(
 
 def get_session() -> Generator[Session, None, None]:
     """FastAPI dependency for a workspace session."""
-    with get_session_with_current_tenant() as db_session:
-        yield db_session
+    tenant_id = require_tenant_schema(get_optional_tenant_id())
+    engine = get_engine_for_tenant(tenant_id)
+    # An engine-bound session takes its connection with the first query. A
+    # connection taken here would stay with a request that waits for a thread.
+    if requires_schema_translation(tenant_id):
+        engine = engine.execution_options(schema_translate_map={None: tenant_id})
+    session = Session(bind=engine, expire_on_commit=False)
+    try:
+        yield session
+    finally:
+        _safe_close_session(session)
 
 
 @contextmanager
