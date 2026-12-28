@@ -122,6 +122,7 @@ export function useAdminRouteFrame(): (
 ) => AdminRouteFrame {
   const t = useTranslations("admin");
   const tCustomize = useTranslations("customize");
+  const tAgents = useTranslations("agents");
   const { appName } = useSettings();
   return useCallback(
     (route: AdminRouteEntry): AdminRouteFrame => {
@@ -160,7 +161,7 @@ export function useAdminRouteFrame(): (
             divider: false,
             width: "lg",
             actions: [
-              { label: t("agents.newAgentButton.label"), icon: SvgPlus },
+              { label: tAgents("navigation.newAgent.label"), icon: SvgPlus },
             ],
           };
         case ADMIN_ROUTES.CONNECTORS.path:
