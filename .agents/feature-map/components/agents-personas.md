@@ -182,6 +182,11 @@ and per-agent usage stats.
   (migration `6f859e35489c` made each unlisted agent private and deleted its
   shares). The persona responses keep `is_listed`, always true and
   deprecated, for the released CLI and Terraform provider; nothing reads it.
+  `PATCH /admin/persona/{id}/listed` stays, deprecated, for Terraform
+  provider 0.3.0 and 0.4.0, which write `is_public = true` and then call it
+  for `is_listed = false`: `false` makes the agent private and deletes its
+  shares, as the migration did (`update_persona_shared`), and `true` changes
+  nothing. The web app does not call it. See TECH-DEBT.md.
 - **Admins** reorder, delete and restore agents, and set the install
   setting in the agent's Share dialog
   (`web/src/lib/agents/components/ShareAgentModal.tsx`): Required, On by
