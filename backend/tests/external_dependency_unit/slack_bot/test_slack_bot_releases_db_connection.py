@@ -28,7 +28,6 @@ from onyx.db.models import (
     User,
 )
 from onyx.onyxbot.slack.listener import SlackbotHandler, process_message
-from onyx.onyxbot.slack.models import ChannelType
 from shared_configs.configs import POSTGRES_DEFAULT_SCHEMA_STANDARD_VALUE
 from tests.external_dependency_unit.conftest import create_test_user, delete_test_user
 
@@ -212,13 +211,7 @@ def test_answer_and_slack_calls_hold_no_db_connection(
     client = _mock_socket_client(
         slack_setup.slack_bot.id, slack_setup.user.email, recorder
     )
-    with (
-        patch(
-            f"{_LISTENER}.get_channel_type_from_id",
-            return_value=ChannelType.PUBLIC_CHANNEL,
-        ),
-        patch(f"{_HANDLE_REGULAR_ANSWER}.run_chat_turn", side_effect=_run_chat_turn),
-    ):
+    with patch(f"{_HANDLE_REGULAR_ANSWER}.run_chat_turn", side_effect=_run_chat_turn):
         process_message(_mention("how do I reset my password?"), client)
 
     _assert_no_connection_held(
@@ -254,13 +247,7 @@ def test_standard_answer_slack_calls_hold_no_db_connection(
         slack_setup.slack_bot.id, slack_setup.user.email, recorder
     )
     try:
-        with (
-            patch(
-                f"{_LISTENER}.get_channel_type_from_id",
-                return_value=ChannelType.PUBLIC_CHANNEL,
-            ),
-            patch(f"{_HANDLE_REGULAR_ANSWER}.run_chat_turn") as run_chat_turn,
-        ):
+        with patch(f"{_HANDLE_REGULAR_ANSWER}.run_chat_turn") as run_chat_turn:
             process_message(_mention(f"what does {keyword} mean?"), client)
 
         run_chat_turn.assert_not_called()
