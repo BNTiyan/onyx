@@ -9,7 +9,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from onyx.auth.permissions import require_permission
-from onyx.db.engine.sql_engine import get_session, get_session_with_current_tenant
+from onyx.db.engine.sql_engine import (
+    get_connected_session,
+    get_session,
+    get_session_with_current_tenant,
+)
 from onyx.db.enums import Permission
 from onyx.db.models import User
 from onyx.db.user_preferences import (
@@ -102,7 +106,7 @@ async def _transcribe_with_provider(
 async def transcribe_audio(
     audio: UploadFile = File(...),
     user: User = Depends(require_permission(Permission.BASIC_ACCESS)),
-    db_session: Session = Depends(get_session),
+    db_session: Session = Depends(get_connected_session),
 ) -> dict[str, str]:
     """Transcribe audio to text using the default STT provider."""
     provider_db = fetch_default_stt_provider(db_session, user)

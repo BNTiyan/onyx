@@ -11,12 +11,19 @@ from anyio import to_thread
 from fastapi import APIRouter, Depends, FastAPI
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from ee.onyx.db.scim import ScimDAL
 from ee.onyx.server.scim.auth import SCIM_TOKEN_PREFIX, verify_scim_token
+from onyx import main
 from onyx.db.engine import sql_engine
-from onyx.db.engine.sql_engine import SYNC_DB_API, build_connection_string, get_session
+from onyx.db.engine.sql_engine import (
+    SYNC_DB_API,
+    build_connection_string,
+    get_connected_session,
+    get_session,
+)
 from onyx.db.models import ScimToken
 from onyx.main import include_router_with_global_prefix_prepended
 
@@ -35,7 +42,7 @@ def small_pool(
     db_session: Session,  # noqa: ARG001
     tenant_context: None,  # noqa: ARG001
     monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[None]:
+) -> Iterator[Engine]:
     engine = create_engine(
         build_connection_string(db_api=SYNC_DB_API),
         pool_size=_CONNECTIONS,
@@ -43,7 +50,8 @@ def small_pool(
         pool_timeout=_POOL_TIMEOUT_S,
     )
     monkeypatch.setattr(sql_engine, "get_engine_for_tenant", lambda _tenant_id: engine)
-    yield
+    monkeypatch.setattr(main, "APP_API_PREFIX", "")
+    yield engine
     engine.dispose()
 
 
@@ -90,7 +98,7 @@ def test_burst_of_sync_requests_finishes(
 @pytest.mark.usefixtures("small_pool")
 def test_burst_of_scim_requests_finishes(monkeypatch: pytest.MonkeyPatch) -> None:
     def get_token_by_hash(dal: ScimDAL, _hashed_token: str) -> ScimToken:
-        _read_row(dal._session)
+        _read_row(dal.session)
         return ScimToken(is_active=True)
 
     monkeypatch.setattr(ScimDAL, "get_token_by_hash", get_token_by_hash)
@@ -101,3 +109,32 @@ def test_burst_of_scim_requests_finishes(monkeypatch: pytest.MonkeyPatch) -> Non
         return _read_row(db_session)
 
     assert _burst(router, "/row") == [200] * _REQUESTS
+
+
+@pytest.mark.parametrize("schema_translation", [False, True])
+def test_async_route_does_not_wait_for_a_connection_on_the_event_loop(
+    small_pool: Engine, monkeypatch: pytest.MonkeyPatch, schema_translation: bool
+) -> None:
+    monkeypatch.setattr(
+        sql_engine, "requires_schema_translation", lambda _schema: schema_translation
+    )
+    app = FastAPI()
+
+    @app.get("/row")
+    async def read_row(db_session: Session = Depends(get_connected_session)) -> _Row:
+        return _read_row(db_session)
+
+    async def send() -> int:
+        held = [small_pool.connect() for _ in range(_CONNECTIONS)]
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+            base_url="http://burst",
+        ) as client:
+            request = asyncio.create_task(client.get("/row"))
+            # Only the event loop can give the connections back.
+            await asyncio.sleep(0.2)  # test-flakes: allow the route starts to wait
+            for connection in held:
+                connection.close()
+            return (await request).status_code
+
+    assert asyncio.run(send()) == 200

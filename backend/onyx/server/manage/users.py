@@ -65,6 +65,7 @@ from onyx.configs.constants import (
 from onyx.db.api_key import fetch_api_key_chat_scope
 from onyx.db.api_key_email import is_api_key_email_address
 from onyx.db.engine.sql_engine import (
+    get_connected_session,
     get_session,
     get_session_with_current_tenant,
     get_session_with_shared_schema,
@@ -874,7 +875,7 @@ async def delete_user(
     current_user: User = Depends(
         require_permission(Permission.FULL_ADMIN_PANEL_ACCESS)
     ),
-    db_session: Session = Depends(get_session),
+    db_session: Session = Depends(get_connected_session),
 ) -> None:
     user_to_delete = get_user_by_email(
         email=user_email.user_email, db_session=db_session

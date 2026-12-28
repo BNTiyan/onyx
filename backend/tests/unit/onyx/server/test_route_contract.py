@@ -442,3 +442,16 @@ def test_no_sync_route_needs_a_second_thread(app: FastAPI) -> None:
         and not route.dependant.is_coroutine_callable
     ]
     assert not sync_routes
+
+
+def test_async_routes_take_their_connection_in_a_thread(app: FastAPI) -> None:
+    """The first query of a ``get_session`` session takes the connection. In an
+    async route that query runs on the event loop, and stops all requests while
+    the pool is empty."""
+    routes = [
+        route.key
+        for route in iter_routes(app)
+        if inspect.iscoroutinefunction(inspect.unwrap(route.endpoint))
+        and get_session in route.dependency_calls
+    ]
+    assert not routes

@@ -9,7 +9,7 @@ from onyx.auth.users import (
     get_session_token_from_request,
     get_user_manager,
 )
-from onyx.db.engine.sql_engine import get_session
+from onyx.db.engine.sql_engine import get_connected_session
 from onyx.db.enums import Permission
 from onyx.db.users import get_user_by_email
 from onyx.error_handling.error_codes import OnyxErrorCode
@@ -48,7 +48,7 @@ async def change_my_password(
 async def admin_reset_user_password(
     user_reset_request: UserResetRequest,
     user_manager: UserManager = Depends(get_user_manager),
-    db_session: Session = Depends(get_session),
+    db_session: Session = Depends(get_connected_session),
     admin_user: User = Depends(require_permission(Permission.FULL_ADMIN_PANEL_ACCESS)),
 ) -> UserResetResponse:
     """
