@@ -11,7 +11,7 @@ from pydantic import BaseModel, JsonValue, TypeAdapter, ValidationError
 from onyx.agents.agent_coordination import MAX_CHILD_DEPTH
 from onyx.agents.models import AgentState, ExecutionCheckpoint, RunState
 from onyx.agents.runtime import Agent
-from onyx.chat.agent import ChatFeature, build_chat_agent
+from onyx.chat.agent import ChatFeature, build_chat_agent, fit_chat_feature
 from onyx.chat.checkpoint import CheckpointVersionError
 from onyx.chat.connections import ChatConnections
 from onyx.chat.models import (
@@ -158,7 +158,8 @@ def restore_chat_agent(
         raise CheckpointVersionError("The agent's type is no longer available")
     context = checkpoint.agent_state
     is_root = snapshot.parent_run_id is None
-    chat = ChatFeature(
+    build = partial(
+        ChatFeature,
         is_subagent=not is_root,
         shows_command_approvals=is_root,
         messages=context.messages,
@@ -208,6 +209,7 @@ def restore_chat_agent(
         chat_session_id=chat_session_id,
         connections=connections,
     )
+    chat = fit_chat_feature(build)
     if is_root and on_root_restored is not None:
         on_root_restored(chat)
     return chat.agent(
